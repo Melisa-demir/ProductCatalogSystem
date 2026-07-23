@@ -1,3 +1,4 @@
 <Solution>
   <Project Path="AuthService/AuthService.csproj" />
+  <Project Path="ProductService/ProductService.csproj" />
 </Solution>
