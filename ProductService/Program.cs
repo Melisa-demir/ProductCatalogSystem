@@ -41,8 +41,15 @@ builder.Services.AddSwaggerGen(options =>
 
 builder.Services.AddDbContext<ProductDbContext>(options =>
     options.UseSqlServer(
-        builder.Configuration.GetConnectionString(
-            "DefaultConnection")));
+        builder.Configuration.GetConnectionString("DefaultConnection")));
+
+builder.Services.AddStackExchangeRedisCache(options =>
+{
+    options.Configuration =
+        builder.Configuration.GetConnectionString("Redis");
+
+    options.InstanceName = "ProductCatalog:";
+});
 
 var jwtKey = builder.Configuration["Jwt:Key"]
     ?? throw new InvalidOperationException(
