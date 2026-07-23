@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using ProductService.Data;
 using ProductService.Entities;
+using Microsoft.AspNetCore.Authorization;
 
 namespace ProductService.Controllers
 {
@@ -16,6 +17,7 @@ namespace ProductService.Controllers
             _context = context;
         }
 
+        [Authorize]
         [HttpGet]
         public async Task<ActionResult> GetAll()
         {
@@ -25,6 +27,7 @@ namespace ProductService.Controllers
             return Ok(products);
         }
 
+        [Authorize]
         [HttpGet("{id:int}")]
         public async Task<ActionResult> GetProduct(int id)
         {
@@ -41,6 +44,7 @@ namespace ProductService.Controllers
             return Ok(product);
         }
 
+        [Authorize(Roles = "Admin")]
         [HttpPost]
         public async Task<ActionResult> CreateProduct(Product product)
         {
@@ -64,6 +68,7 @@ namespace ProductService.Controllers
             return CreatedAtAction(nameof(GetProduct), new { id = product.Id }, product);
         }
 
+        [Authorize(Roles = "Admin")]
         [HttpPut("{id:int}")]
         public async Task<ActionResult> UpdateProduct(int id, Product updatedProduct)
         {
@@ -101,6 +106,7 @@ namespace ProductService.Controllers
             return Ok(product);
         }
 
+        [Authorize(Roles = "Admin")]
         [HttpDelete("{id:int}")]
         public async Task<ActionResult> DeleteProduct(int id)
         {
