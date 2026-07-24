@@ -1,4 +1,5 @@
 <Solution>
+  <Project Path="ApiGateway/ApiGateway.csproj" Id="4f6b2a87-61b9-4b89-a3a9-171d137aecd2" />
   <Project Path="AuthService/AuthService.csproj" />
   <Project Path="ProductService/ProductService.csproj" />
 </Solution>

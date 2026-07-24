@@ -4,6 +4,8 @@ using Microsoft.EntityFrameworkCore;
 using ProductService.Data;
 using ProductService.Entities;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.Extensions.Caching.Distributed;
+using System.Text.Json;
 
 namespace ProductService.Controllers
 {
@@ -11,25 +13,56 @@ namespace ProductService.Controllers
     [Route("api/[controller]")]
     public class ProductsController : ControllerBase
     {
+        private const string ProductsCacheKey = "products:all";
+
         private readonly ProductDbContext _context;
-        public ProductsController(ProductDbContext context)
+        private readonly IDistributedCache _cache;
+
+        public ProductsController(ProductDbContext context, IDistributedCache cache)
         {
             _context = context;
+            _cache = cache;
         }
 
         [Authorize]
         [HttpGet]
         public async Task<ActionResult> GetAll()
         {
+            var cachedProducts = await _cache.GetStringAsync(ProductsCacheKey);
+
+            if (!string.IsNullOrWhiteSpace(cachedProducts))
+            {
+                var productsFromCache =
+                    JsonSerializer.Deserialize<List<Product>>(cachedProducts);
+
+
+                return Ok(new
+                {
+                    Source = "Redis Cache",
+                    Products = productsFromCache
+                });
+            }
             var products = await _context.Products
                 .AsNoTracking()
                 .ToListAsync();
-            return Ok(products);
+
+            var serializdProducts = JsonSerializer.Serialize(products);
+            var cacheOptions = new DistributedCacheEntryOptions()
+            {
+                AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(5)
+            };
+            await _cache.SetStringAsync(ProductsCacheKey, serializdProducts, cacheOptions);
+
+            return Ok(new
+            {
+                Source = "Database",
+                Products = products
+            });
         }
 
         [Authorize]
         [HttpGet("{id:int}")]
-        public async Task<ActionResult> GetProduct(int id)
+        public async Task<ActionResult> GetById(int id)
         {
             var product = await _context.Products
                 .AsNoTracking()
@@ -65,7 +98,12 @@ namespace ProductService.Controllers
             }
             await _context.Products.AddAsync(product);
             await _context.SaveChangesAsync();
-            return CreatedAtAction(nameof(GetProduct), new { id = product.Id }, product);
+            await _cache.RemoveAsync(ProductsCacheKey);
+
+            return CreatedAtAction(
+                nameof(GetById),
+                new { id = product.Id },
+                product);
         }
 
         [Authorize(Roles = "Admin")]
